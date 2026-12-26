@@ -2,6 +2,7 @@
 // Created by tsliwins on 24.11.2025.
 //
 #include "io.h"
+#include <concepts>
 #include <filesystem>
 #include <vector>
 #include <string>
@@ -409,6 +410,12 @@ namespace jobshop {
 
         typedef nnutils::FFN ASType;
         typedef jobshop::JobshopConstructionHeuristic<ASType, GenConfigType> TCHType;
+
+        static_assert(chof::ConstructionHeuristicConcept<TCHType>);
+        static_assert(requires(TCHType &h, const TCHType &ch) {
+            { h.getConfig() } -> std::same_as<TCHType::ConfigType &>;
+            { ch.getConfig() } -> std::same_as<const TCHType::ConfigType &>;
+        });
 
         TOperationsTypesMap OperationTypesMap;
         int M;

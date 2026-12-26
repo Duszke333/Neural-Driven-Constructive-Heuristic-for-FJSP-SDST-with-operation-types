@@ -1,4 +1,5 @@
 #pragma once
+#include <concepts>
 #include  <string>
 #include <vector>
 #include "DataConcept.h"
@@ -92,6 +93,11 @@ namespace jobshop {
             Solution = _solution;
         }
 
+        /// @brief Returns the instance name without copying it.
+        const std::string &getName() const {
+            return name;
+        }
+
         string name; ///< Name or identifier of the instance (e.g., from a file).
 
         int numJ; ///< Total number of jobs.
@@ -138,4 +144,7 @@ namespace jobshop {
 
     static_assert(SolutionConcept<JobshopData::SolutionType>);
     static_assert(DataConcept<JobshopData>);
+    static_assert(requires(const JobshopData &data) {
+        { data.getName() } -> std::same_as<const std::string &>;
+    });
 }

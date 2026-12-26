@@ -10,6 +10,7 @@
 #include <boost/serialization/split_member.hpp>
 #include <Eigen/Dense>
 #include <nlohmann/json.hpp>
+#include "AssessmentFunctionConcept.h"
 #include "eigen_boost_serialization.hpp"
 
 namespace nnutils {
@@ -170,6 +171,7 @@ namespace nnutils {
         }
     };
 
+    static_assert(chof::AssessmentFunctionConcept<FFN>);
 
     // ==================
     // JSON SERIALIZATION

@@ -121,6 +121,16 @@ namespace jobshop {
             return construct(Data);
         }
 
+        /// @brief Returns a mutable reference to the heuristic configuration.
+        ConfigType &getConfig() {
+            return Conf;
+        }
+
+        /// @brief Returns a read-only reference to the heuristic configuration.
+        const ConfigType &getConfig() const {
+            return Conf;
+        }
+
         // end of interface
         ConfigType Conf;
 
@@ -493,7 +503,4 @@ namespace jobshop {
         j.at("AConf").get_to(c.AConf);
         j.at("GConf").get_to(c.GConf);
     }
-
-
-    //  static_assert(chof::ConstructionHeuristicConcept<JobshopConstructionHeuristic<nnutils::FFN, GenConfigType>>);
 };

@@ -38,6 +38,7 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}
 
 add_executable(nd-ch-fjsp
         # Headers (in include/)
+        include/AssessmentFunctionConcept.h
         include/BlackBoxEvaluatorConcept.h
         include/Checkpoint.h
         include/chof.h
