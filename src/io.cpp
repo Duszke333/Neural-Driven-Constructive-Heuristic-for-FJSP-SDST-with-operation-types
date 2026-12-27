@@ -342,8 +342,14 @@ namespace jobshop {
         GenConfigType GConfTmp;
         GConfTmp.txtFileName = "Brandimarte/" + mkname + ".fjs";
         GConfTmp.seed = Cfg.seed;
+        GConfTmp.seedCommon = Cfg.common_seed;
         GConfTmp.multiTask = false;
         GConfTmp.RangeJ = make_pair(.8f, 1.2f);
+        GConfTmp.setupConfig.variant = jobshop::parseSetupVariant(Cfg.setup_variant);
+        GConfTmp.setupConfig.eta = Cfg.setup_eta;
+        GConfTmp.setupConfig.a = Cfg.setup_a;
+        GConfTmp.setupConfig.b = Cfg.setup_b;
+        GConfTmp.setupConfig.alpha = Cfg.setup_alpha;
 
         GeneratorType Generator(GConfTmp);
 

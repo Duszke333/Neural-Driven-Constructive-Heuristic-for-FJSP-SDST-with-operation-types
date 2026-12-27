@@ -91,7 +91,7 @@ Mode 1 Options (--generate):
   --set_size arg         Number of problems to generate
   --common_seed arg (=1) Seed for common factory setup, shared among all 
                          generated problems
-  --setup_variant arg (=resource)
+  --setup_variant arg (=random)
                          Setup time (SDST) variant: random | machine |
                          asymmetric | clustered | resource
   --setup_eta arg (=1)   Setup time global multiplier
@@ -102,10 +102,20 @@ Mode 1 Options (--generate):
   --seed arg (=1)        Random seed
 
 Mode 2 Options (--generate --brandimarte=ID):
-  --brandimarte arg     Brandimarte ID (1-15)
-  --output_dir arg      Output directory
-  --set_size arg        Number of problems to generate
-  --seed arg (=1)       Random seed
+  --brandimarte arg      Brandimarte ID (1-15)
+  --output_dir arg       Output directory
+  --set_size arg         Number of problems to generate
+  --common_seed arg (=1) Seed for the setup time matrix, shared among all 
+                         generated problems
+  --setup_variant arg (=random)
+                         Setup time (SDST) variant: random | machine |
+                         asymmetric | clustered | resource
+  --setup_eta arg (=1)   Setup time global multiplier
+  --setup_a arg (=0.2)   Setup time lower bound factor (random, machine)
+  --setup_b arg (=0.4)   Setup time upper bound factor (random, machine)
+  --setup_alpha arg (=0.5)
+                         Additional scaling parameter of the SDST generator
+  --seed arg (=1)        Random seed
 
 Mode 3 Options (--train):
   --files_dir arg                    Directory containing files for training

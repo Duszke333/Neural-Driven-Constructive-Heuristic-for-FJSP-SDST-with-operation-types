@@ -31,6 +31,25 @@ bool has_option(const std::vector<std::string> &opts, const std::string &tag) {
     return false;
 }
 
+// Adds the factory seed and SDST generation options shared by both generation modes
+void add_setup_options(po::options_description &opts, Config &config) {
+    opts.add_options()
+            ("common_seed", po::value(&config.common_seed)->default_value(1), "Seed for common factory setup")
+            ("setup_variant", po::value(&config.setup_variant)->default_value("random"),"Setup time variant: random | machine | asymmetric | clustered | resource")
+            ("setup_eta", po::value(&config.setup_eta)->default_value(1.0), "Setup time global multiplier")
+            ("setup_a", po::value(&config.setup_a)->default_value(0.2), "Setup time lower bound factor")
+            ("setup_b", po::value(&config.setup_b)->default_value(0.4), "Setup time upper bound factor")
+            ("setup_alpha", po::value(&config.setup_alpha)->default_value(0.5), "Setup time additional scaling parameter");
+}
+
+// Validates the SDST generation options
+void check_setup_options(const Config &config) {
+    jobshop::parseSetupVariant(config.setup_variant);
+    if (config.setup_eta <= 0) throw std::runtime_error("--setup_eta must be positive");
+    if (config.setup_a < 0 || config.setup_a > config.setup_b)
+        throw std::runtime_error("--setup_a must satisfy 0 <= setup_a <= setup_b");
+}
+
 Config parse_command_line(int argc, char *argv[]) {
     Config config;
 
@@ -62,13 +81,9 @@ Config parse_command_line(int argc, char *argv[]) {
             ("num_alt_max", po::value(&config.num_alt_max), "Max alternative machines")
             ("t_min", po::value(&config.t_min), "Min processing time")
             ("t_max", po::value(&config.t_max), "Max processing time")
-            ("set_size", po::value(&config.set_size), "Number of problems to generate")
-            ("common_seed", po::value(&config.common_seed)->default_value(1), "Seed for common factory setup")
-            ("setup_variant", po::value(&config.setup_variant)->default_value("resource"),"Setup time variant: random | machine | asymmetric | clustered | resource")
-            ("setup_eta", po::value(&config.setup_eta)->default_value(1.0), "Setup time global multiplier")
-            ("setup_a", po::value(&config.setup_a)->default_value(0.2), "Setup time lower bound factor")
-            ("setup_b", po::value(&config.setup_b)->default_value(0.4), "Setup time upper bound factor")
-            ("setup_alpha", po::value(&config.setup_alpha)->default_value(0.5), "Setup time additional scaling parameter")
+            ("set_size", po::value(&config.set_size), "Number of problems to generate");
+    add_setup_options(gen_opts, config);
+    gen_opts.add_options()
             ("seed", po::value(&config.seed)->default_value(1), "Random seed");
 
     // --- Mode 2: Brandimarte Generation ---
@@ -76,7 +91,9 @@ Config parse_command_line(int argc, char *argv[]) {
     brand_opts.add_options()
             ("brandimarte", po::value(&config.brandimarte), "Brandimarte ID (1-15)")
             ("output_dir", po::value(&config.output_dir), "Output directory")
-            ("set_size", po::value(&config.set_size), "Number of problems to generate")
+            ("set_size", po::value(&config.set_size), "Number of problems to generate");
+    add_setup_options(brand_opts, config);
+    brand_opts.add_options()
             ("seed", po::value(&config.seed)->default_value(1), "Random seed");
 
     // --- Mode 3: Training ---
@@ -174,10 +191,7 @@ Config parse_command_line(int argc, char *argv[]) {
             check_range("job_len_min", config.job_len_min, "job_len_max", config.job_len_max);
             check_range("num_alt_min", config.num_alt_min, "num_alt_max", config.num_alt_max);
             check_range("t_min", config.t_min, "t_max", config.t_max);
-            jobshop::parseSetupVariant(config.setup_variant);
-            if (config.setup_eta <= 0) throw std::runtime_error("--setup_eta must be positive");
-            if (config.setup_a < 0 || config.setup_a > config.setup_b)
-                throw std::runtime_error("--setup_a must satisfy 0 <= setup_a <= setup_b");
+            check_setup_options(config);
         } else if (config.mode_gen_brand) {
             // Parse using Mode 2 rules
             po::store(po::command_line_parser(unrecognized).options(brand_opts).run(), vm_local);
@@ -188,6 +202,7 @@ Config parse_command_line(int argc, char *argv[]) {
             if (!vm_local.count("set_size")) throw std::runtime_error("Missing --set_size");
             if (config.brandimarte < 1 || config.brandimarte > 15)
                 throw std::runtime_error("Brandimarte ID must be between 1 and 15.");
+            check_setup_options(config);
         } else if (config.mode_train) {
             // Parse using Mode 3 rules
             po::store(po::command_line_parser(unrecognized).options(train_opts).run(), vm_local);
@@ -241,6 +256,8 @@ std::ostream &operator<<(std::ostream &os, const Config &c) {
         os << "  Output Directory : " << c.output_dir << "\n";
         os << "  Problem Instance : MK" << c.brandimarte << "\n";
         os << "  Set Size         : " << c.set_size << "\n";
+        os << "  Common Seed      : " << c.common_seed << "\n";
+        os << "  Setup Variant    : " << c.setup_variant << " (eta=" << c.setup_eta << ", a=" << c.setup_a << ", b=" << c.setup_b << ", alpha=" << c.setup_alpha << ")\n";
     } else if (c.mode_train) {
         os << "[Mode: Training]\n";
         os << "  Train Files Dir  : " << c.files_dir << "\n";

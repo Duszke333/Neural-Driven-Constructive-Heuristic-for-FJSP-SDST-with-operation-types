@@ -36,7 +36,7 @@ namespace jobshop {
      * @brief Configuration parameters for setup time generation.
      */
     struct SetupConfig {
-        SetupVariant variant = SetupVariant::Resource; ///< Generation variant to use.
+        SetupVariant variant = SetupVariant::Random; ///< Generation variant to use.
         double eta = 1.0; ///< Global multiplier for setup times.
         double a = 0.2; ///< Lower bound parameter for random distribution.
         double b = 0.4; ///< Upper bound parameter for random distribution.

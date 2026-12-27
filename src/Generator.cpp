@@ -202,7 +202,13 @@ namespace jobshop {
         IODs.clear();
         IODs.resize(num);
 
-        // TODO: Generate or load setup times for text-based instances
+        // Generate the SDST matrix once from the common seed, so that it is shared by all instances
+        mt19937 genCommon(GConf.seedCommon);
+        std::vector<std::vector<std::vector<int> > > globalSetupTimes;
+        if (auto setupGen = createSetupTimeGenerator(GConf.setupConfig.variant)) {
+            globalSetupTimes = setupGen->generate(CommonIOD.OMtime, CommonIOD.numM, CommonIOD.numO,
+                                                  GConf.setupConfig, genCommon);
+        }
 
         // Generate all instance variations based on the common text-loaded structure
         for (int j = 0; j < IODs.size(); j++) {
@@ -246,6 +252,7 @@ namespace jobshop {
             }
 
             IOD.OMtime = CommonIOD.OMtime;
+            IOD.setupTimes = globalSetupTimes;
         }
     };
 }

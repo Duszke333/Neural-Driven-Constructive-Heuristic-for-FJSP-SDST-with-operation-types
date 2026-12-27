@@ -128,8 +128,10 @@ namespace jobshop {
             int numM; ///< Number of machines.
             int numO; ///< Number of operation types.
             int seed; ///< Seed for instance variations.
+            int seedCommon = 1; ///< Seed for the shared SDST matrix (not serialized).
             bool multiTask; ///< Are multiple tasks in the same job permitted.
             pair<float, float> RangeJ; ///< [min, max] jobs, as a fraction of the jobs number in the txt file.
+            jobshop::SetupConfig setupConfig; ///< SDST generation settings (not serialized).
 
             template<class Archive>
             void serialize(Archive &ar, const unsigned int version) {
