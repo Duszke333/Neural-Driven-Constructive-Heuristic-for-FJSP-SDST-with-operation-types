@@ -32,15 +32,15 @@ namespace jobshop {
     namespace fs = std::filesystem;
 
     /**
-     * @brief Parses a single Flexible Job Shop (.fjs) file and populates a JobshopData structure.
-     * * Reads machine counts, job sequences, operation alternatives, and optionally SDST matrices.
+     * @brief Parses a single Flexible Job Shop (.fjs) instance file (jobs only) into a JobshopData structure.
      * @param file_name Path to the .fjs file.
      * @param OperationTypesMap Global mapping of alternative configurations to unique Operation IDs.
      * @param M Expected number of machines (used for validation).
+     * @param Factory Shared factory data (processing and setup times) assigned to the instance.
      * @param _IOD Output JobshopData structure to populate.
      */
-    void readFjsFile(string file_name, const map<vector<pair<int, int> >, int> &OperationTypesMap, int M,
-                     JobshopData &_IOD) {
+    void readFjsFile(string file_name, const TOperationsTypesMap &OperationTypesMap, int M,
+                     const shared_ptr<const FactoryData> &Factory, JobshopData &_IOD) {
         JobshopData IOD;
 
         auto getOT = [&](vector<pair<int, int> > &data) -> int {
@@ -59,13 +59,12 @@ namespace jobshop {
         int jidx = 0;
         int line_number = 0;
         std::string line;
-        bool reading_setups = false;
         while (std::getline(ifs, line)) {
             // Skip empty lines
             if (line.empty() || line.find_first_not_of(" \t\r\n") == std::string::npos) continue;
             if (line.find("SDST") != std::string::npos) {
-                reading_setups = true;
-                break; // Exit main loop, read setup times in separate loop
+                ERROR("File " + file_name + " contains embedded setup times (old format). Setup times are now read "
+                    "from " + FACTORY_FILE_NAME + " in the dataset directory; regenerate the data.");
             }
 
             // Read each line
@@ -120,99 +119,42 @@ namespace jobshop {
 
         IOD.numO = OperationTypesMap.size();
         IOD.numJ = IOD.Jobs.size();
-
-        auto Factory = make_shared<FactoryData>();
-        Factory->numM = IOD.numM;
-        Factory->numO = IOD.numO;
-
-        Factory->OMtime.assign(IOD.numO, vector<int>(IOD.numM, 0));
-
-        for (auto &OT: OperationTypesMap) {
-            auto &Alts = OT.first;
-            int ot = OT.second;
-            if (ot >= IOD.numO) INTERNAL("Operation out of range");
-            for (auto &alt: Alts) {
-                if (alt.first >= IOD.numM) INTERNAL("Machine out of range");
-                Factory->OMtime[ot][alt.first] = alt.second;
-            }
-        }
-        // setupTimes is indexed [Machine][FromOp][ToOp] (see JobshopData.h), so
-        // the outer dimension must be numM and the two inner dimensions numO.
-        Factory->setupTimes.assign(IOD.numM, std::vector<std::vector<int> >(IOD.numO, std::vector<int>(IOD.numO, 0)));
-
-        if (reading_setups) {
-            // The matrices in the file are indexed by the generator's operation type ids, which differ from the
-            // runtime ids (OperationTypesMap). The OPTYPES section lists the alternatives of each file type id,
-            // which lets us translate file ids to runtime ids.
-            vector<vector<vector<int> > > FileSetup(IOD.numM);
-            for (int m = 0; m < IOD.numM; ++m) {
-                // Skipping "Machine X" line
-                std::getline(ifs, line);
-                while (true) {
-                    // Rows of a machine matrix; their number equals the number of file types (read until OPTYPES / next machine)
-                    auto pos = ifs.tellg();
-                    if (!std::getline(ifs, line)) break;
-                    if (line.find("Machine") != std::string::npos || line.find("OPTYPES") != std::string::npos) {
-                        ifs.seekg(pos);
-                        break;
-                    }
-                    std::istringstream iss(line);
-                    vector<int> row;
-                    for (int val; iss >> val;) row.push_back(val);
-                    if (!row.empty()) FileSetup[m].push_back(row);
-                }
-            }
-
-            vector<int> FileToRuntime; // file type id -> runtime type id (-1: type unknown at runtime)
-            bool has_optypes = false;
-            while (std::getline(ifs, line)) {
-                if (line.find("OPTYPES") != std::string::npos) {
-                    has_optypes = true;
-                    continue;
-                }
-                if (!has_optypes) continue;
-                std::istringstream iss(line);
-                int na;
-                if (!(iss >> na)) continue;
-                vector<pair<int, int> > Alternatives;
-                for (int a = 0; a < na; a++) {
-                    int mm, t;
-                    iss >> mm >> t;
-                    Alternatives.push_back(make_pair(mm - 1, t));
-                }
-                auto it = OperationTypesMap.find(Alternatives);
-                FileToRuntime.push_back(it == OperationTypesMap.end() ? -1 : it->second);
-            }
-            if (!has_optypes) {
-                ERROR("File " + file_name + " has SDST but no OPTYPES section (generated by an older version), "
-                    "regenerate the data.");
-            }
-            for (int m = 0; m < IOD.numM; ++m) {
-                if (FileSetup[m].size() != FileToRuntime.size()) {
-                    ERROR("SDST matrix size differs from the OPTYPES section in " + file_name);
-                }
-                for (size_t i = 0; i < FileToRuntime.size(); ++i) {
-                    for (size_t j = 0; j < FileToRuntime.size(); ++j) {
-                        int ri = FileToRuntime[i], rj = FileToRuntime[j];
-                        if (ri < 0 || rj < 0 || j >= FileSetup[m][i].size()) continue;
-                        Factory->setupTimes[m][ri][rj] = FileSetup[m][i][j];
-                    }
-                }
-            }
-        }
-
         IOD.factory = Factory;
-        _IOD = IOD;
+
+        _IOD = std::move(IOD);
+    }
+
+    /**
+     * @brief Builds the factory data shared by all instances of a dataset directory.
+     * Uses the directory's factory file if present, otherwise processing times from the type map and no setups.
+     * @param dir_path Dataset directory.
+     * @param OperationTypesMap Runtime type map.
+     * @param M Number of machines.
+     */
+    static shared_ptr<const FactoryData> loadDirFactory(const string &dir_path,
+                                                        const TOperationsTypesMap &OperationTypesMap, int M) {
+        FactoryFileContents C;
+        C.numM = M;
+        auto factory_path = fs::path(dir_path) / FACTORY_FILE_NAME;
+        if (fs::exists(factory_path)) {
+            C = readFactoryFile(factory_path.string());
+            if (C.numM != M) {
+                ERROR("Inconsistent number of machines in " + factory_path.string() + " (" + to_string(C.numM) +
+                    " != " + to_string(M) + ")");
+            }
+        }
+        return buildFactoryData(C, OperationTypesMap);
     }
 
     /**
      * @brief Reads all .fjs files from a directory into a vector of JobshopData.
+     * All instances share one copy of the factory data (see loadDirFactory).
      * @param dir_path Path to the directory containing datasets.
      * @param OperationTypesMap Global mapping of operations.
      * @param M Expected number of machines.
      * @param IODs Output vector populated with parsed problem instances.
      */
-    void readFjsDir(string dir_path, const map<vector<pair<int, int> >, int> &OperationTypesMap, int M,
+    void readFjsDir(string dir_path, const TOperationsTypesMap &OperationTypesMap, int M,
                     vector<JobshopData> &IODs) {
         IODs.clear();
 
@@ -221,13 +163,15 @@ namespace jobshop {
             ERROR("Directory does not exist or is not a directory: " + dir_path);
         }
 
+        auto Factory = loadDirFactory(dir_path, OperationTypesMap, M);
+
         // Iterate through directory entries
         for (const auto &entry: fs::directory_iterator(dir_path)) {
             if (entry.is_regular_file() && entry.path().extension() == ".fjs") {
                 JobshopData IOD;
-                readFjsFile(entry.path().string(), OperationTypesMap, M, IOD);
+                readFjsFile(entry.path().string(), OperationTypesMap, M, Factory, IOD);
 
-                IODs.push_back(IOD);
+                IODs.push_back(std::move(IOD));
             }
         }
     }
@@ -263,7 +207,7 @@ namespace jobshop {
             int num;
 
             if (line.find("SDST") != std::string::npos) {
-                break; // Exit main loop, read setup times in separate loop // TODO: SETUP TIMES
+                break; // Old format with embedded setup times, rejected later by readFjsFile
             }
 
             while (iss >> num) {
@@ -304,7 +248,8 @@ namespace jobshop {
     }
 
     /**
-     * @brief Scans a directory of .fjs files to build a global map of operation types across the entire dataset.
+     * @brief Builds the global map of operation types of a dataset directory.
+     * Uses the factory file if present (types in file order); otherwise scans all .fjs files.
      * @param dir_name Path to the input directory.
      * @param OperationTypesMap Output map to store global operations.
      * @param M Output variable to store the verified machine count across all files.
@@ -319,6 +264,15 @@ namespace jobshop {
         // init
         OperationTypesMap.clear();
         M = 0;
+
+        // The factory file lists all operation types: no need to scan the instances
+        auto factory_path = fs::path(dir_name) / FACTORY_FILE_NAME;
+        if (fs::exists(factory_path)) {
+            auto C = readFactoryFile(factory_path.string());
+            M = C.numM;
+            addFactoryTypes(C, OperationTypesMap);
+            return;
+        }
 
         // Iterate through directory entries
         for (const auto &entry: fs::directory_iterator(dir_name)) {
