@@ -5,9 +5,11 @@
 
 #include <iostream>
 #include <fstream>
+#include <filesystem>
 #include <nlohmann/json.hpp>
 #include "utils.h"
 #include "DataExport.h"
+#include "FactoryFile.h"
 #include "Err.h"
 
 
@@ -258,30 +260,37 @@ namespace jobshop {
 
     /**
      * @brief Exports the dataset to the standard Flexible Job Shop (FJS) benchmark format.
-     * * Also includes Sequence-Dependent Setup Times (SDST) at the end of the file if present.
-     * @param DIOs Vector of problem instances to export.
+     * * Instances contain only jobs; the factory data shared by all of them (operation types and setup times)
+     * is written once to the factory file (FACTORY_FILE_NAME) in the same directory.
+     * @param DIOs Vector of problem instances to export; they must share the same factory data.
      * @param dir Destination directory path.
      * @param fjsFileName Base name for the exported .fjs files.
      */
     void dataExport_fjs(const vector<JobshopData> &DIOs, string dir, string fjsFileName) {
+        if (DIOs.empty()) return;
+        const auto &Factory = DIOs.front().factory;
+        for (auto &DIO: DIOs) {
+            if (DIO.factory != Factory) ERROR("All exported instances must share the same factory data");
+        }
+        writeFactoryFile((std::filesystem::path(dir) / FACTORY_FILE_NAME).string(), *Factory);
+
+        // list of machines eligible for each operation pair<machine (1-based), duration>
+        vector<vector<pair<int, int> > > operationMachines(Factory->OMtime.size());
+        for (int o = 0; o < Factory->OMtime.size(); o++) {
+            for (int m = 0; m < Factory->OMtime[o].size(); m++) {
+                int dur = Factory->OMtime[o][m];
+                if (dur > 0) {
+                    operationMachines[o].push_back(make_pair(m + 1, dur));
+                }
+            }
+        }
+
         int idx = 0;
         for (auto &DIO: DIOs) {
             auto ofs = nnutils::openFileWithDirs<ofstream>(
                 dir + "/" + fjsFileName + (fjsFileName == "" ? "" : "_") + nnutils::to_string(idx++, 6) + ".fjs");
 
             // computing average number of machines used by each operation
-            vector<vector<pair<int, int> > > operationMachines(DIO.OMtime().size());
-            // list of machines eligible for each operation pair<machine, duration>
-
-            for (int o = 0; o < DIO.OMtime().size(); o++) {
-                for (int m = 0; m < DIO.OMtime()[o].size(); m++) {
-                    int dur = DIO.OMtime()[o][m];
-                    if (dur > 0) {
-                        operationMachines[o].push_back(make_pair(m + 1, dur));
-                    }
-                }
-            }
-
             int sum = 0, num = 0;
             for (auto &J: DIO.Jobs) {
                 for (auto &o: J.Ops) {
@@ -303,28 +312,6 @@ namespace jobshop {
                     }
                 }
                 ofs << endl;
-            }
-
-            if (!DIO.setupTimes().empty() && DIO.setupTimes().size() == DIO.numM) {
-                ofs << "SDST\n";
-                for (int m = 0; m < DIO.numM; ++m) {
-                    ofs << "Machine " << m << "\n";
-                    for (int i = 0; i < DIO.numO; ++i) {
-                        for (int j = 0; j < DIO.numO; ++j) {
-                            ofs << DIO.setupTimes()[m][i][j] << "\t";
-                        }
-                        ofs << "\n";
-                    }
-                }
-                // Alternatives of every type id used to index the matrices above (lets the reader map ids)
-                ofs << "OPTYPES\n";
-                for (int o = 0; o < DIO.numO; ++o) {
-                    ofs << operationMachines[o].size();
-                    for (auto &MD: operationMachines[o]) {
-                        ofs << " " << MD.first << " " << MD.second;
-                    }
-                    ofs << "\n";
-                }
             }
 
             ofs << flush;

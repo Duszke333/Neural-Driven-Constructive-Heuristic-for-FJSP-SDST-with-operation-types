@@ -1,6 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <concepts>
 #include <memory>
+#include <ostream>
 #include  <string>
 #include <vector>
 #include "DataConcept.h"

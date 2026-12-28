@@ -3,14 +3,10 @@
 #include <vector>
 #include <string>
 #include "options.h"
+#include "FactoryFile.h"
 
 namespace jobshop {
     using namespace std;
-
-    /**
-     * @brief Mapping between complex operation signatures and their numerical IDs.
-     */
-    typedef map<vector<pair<int, int> >, int> TOperationsTypesMap;
 
     /**
      * @brief Main pipeline entry point for training the Neural Network (CMA-ES).

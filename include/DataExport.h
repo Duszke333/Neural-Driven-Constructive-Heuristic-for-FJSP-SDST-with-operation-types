@@ -23,7 +23,8 @@ namespace jobshop {
 
     /**
      * @brief Exports the dataset to the standard Flexible Job Shop (FJS) benchmark format.
-     * @param DIOs Vector of problem instances.
+     * Writes the shared factory data (operation types, setup times) once to FACTORY_FILE_NAME in dir.
+     * @param DIOs Vector of problem instances; they must share the same factory data.
      * @param dir Destination directory path.
      * @param fjsFileName Base name for the exported .fjs files.
      */
