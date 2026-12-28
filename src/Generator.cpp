@@ -57,6 +57,13 @@ namespace jobshop {
             globalSetupTimes = setupGen->generate(OMtime, GConf.numM, GConf.numO, sConfig, genCommon);
         }
 
+        // Factory data is shared (read-only) by all generated instances
+        auto Factory = make_shared<FactoryData>();
+        Factory->numM = GConf.numM;
+        Factory->numO = GConf.numO;
+        Factory->OMtime = std::move(OMtime);
+        Factory->setupTimes = std::move(globalSetupTimes);
+
         // 3. Generate all specific problem instances utilizing the common matrices
         for (int j = 0; j < IODs.size(); j++) {
             JobshopData &IOD = IODs[j];
@@ -94,8 +101,7 @@ namespace jobshop {
                 }
             }
 
-            IOD.OMtime = OMtime;
-            IOD.setupTimes = globalSetupTimes;
+            IOD.factory = Factory;
         }
     };
 
@@ -165,7 +171,10 @@ namespace jobshop {
         }
 
         CommonIOD.numO = OperationTypesMap.size();
-        CommonIOD.OMtime.assign(CommonIOD.numO, vector<int>(CommonIOD.numM, 0));
+        auto Factory = make_shared<FactoryData>();
+        Factory->numM = CommonIOD.numM;
+        Factory->numO = CommonIOD.numO;
+        Factory->OMtime.assign(CommonIOD.numO, vector<int>(CommonIOD.numM, 0));
 
         // 2. Reconstruct the global OMtime matrix from parsed operations
         for (auto &OT: OperationTypesMap) {
@@ -174,9 +183,10 @@ namespace jobshop {
             if (ot >= CommonIOD.numO) INTERNAL("Operation out of range");
             for (auto &alt: Alts) {
                 if (alt.first >= CommonIOD.numM) INTERNAL("Machine out of range");
-                CommonIOD.OMtime[ot][alt.first] = alt.second;
+                Factory->OMtime[ot][alt.first] = alt.second;
             }
         }
+        CommonIOD.factory = Factory;
 
         // 3. Determine the minimum and maximum number of operations per job in the dataset
         int min_jo = INT_MAX, max_jo = INT_MIN;
@@ -204,10 +214,10 @@ namespace jobshop {
 
         // Generate the SDST matrix once from the common seed, so that it is shared by all instances
         mt19937 genCommon(GConf.seedCommon);
-        std::vector<std::vector<std::vector<int> > > globalSetupTimes;
+        auto Factory = make_shared<FactoryData>(*CommonIOD.factory);
         if (auto setupGen = createSetupTimeGenerator(GConf.setupConfig.variant)) {
-            globalSetupTimes = setupGen->generate(CommonIOD.OMtime, CommonIOD.numM, CommonIOD.numO,
-                                                  GConf.setupConfig, genCommon);
+            Factory->setupTimes = setupGen->generate(Factory->OMtime, Factory->numM, Factory->numO,
+                                                     GConf.setupConfig, genCommon);
         }
 
         // Generate all instance variations based on the common text-loaded structure
@@ -251,8 +261,7 @@ namespace jobshop {
                 }
             }
 
-            IOD.OMtime = CommonIOD.OMtime;
-            IOD.setupTimes = globalSetupTimes;
+            IOD.factory = Factory;
         }
     };
 }

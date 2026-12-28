@@ -14,6 +14,17 @@ namespace {
         }
     }
 
+    // Replaces the factory data of D (instances share it read-only, so a new one is created).
+    void setFactory(JobshopData &D, std::vector<std::vector<int> > OMtime,
+                    std::vector<std::vector<std::vector<int> > > setupTimes) {
+        auto F = std::make_shared<FactoryData>();
+        F->numM = D.numM;
+        F->numO = D.numO;
+        F->OMtime = std::move(OMtime);
+        F->setupTimes = std::move(setupTimes);
+        D.factory = F;
+    }
+
     // 2 jobs, 2 machines, 2 op types; type 0: 3 on m0, type 1: 2 on m1; setup between different types = 1, same type = 0.
     JobshopData makeValid() {
         JobshopData D;
@@ -21,10 +32,10 @@ namespace {
         D.numO = 2;
         D.numM = 2;
         D.Jobs = {JobshopData::JType(0, {0, 1}), JobshopData::JType(1, {0, 1})};
-        D.OMtime = {{3, 0}, {0, 2}};
-        D.setupTimes.assign(2, std::vector<std::vector<int> >(2, std::vector<int>(2, 1)));
+        std::vector<std::vector<std::vector<int> > > setup(2, std::vector<std::vector<int> >(2, std::vector<int>(2, 1)));
         for (int m = 0; m < 2; m++)
-            for (int t = 0; t < 2; t++) D.setupTimes[m][t][t] = 0;
+            for (int t = 0; t < 2; t++) setup[m][t][t] = 0;
+        setFactory(D, {{3, 0}, {0, 2}}, setup);
         D.Solution.Decs = {
             JobshopData::Dec(0, 0, 3, 0, 0), JobshopData::Dec(0, 3, 6, 1, 0),
             JobshopData::Dec(1, 3, 5, 0, 1), JobshopData::Dec(1, 6, 8, 1, 1)
@@ -75,7 +86,7 @@ int main() {
 
     // Mode-sensitivity: a gap-less schedule with a real setup is invalid under Real but valid under Zero.
     D = makeValid();
-    D.OMtime = {{3, 3}, {3, 2}};
+    setFactory(D, {{3, 3}, {3, 2}}, D.setupTimes());
     D.Jobs = {JobshopData::JType(0, {0}), JobshopData::JType(1, {1})};
     D.numJ = 2;
     D.Solution.Decs = {JobshopData::Dec(0, 0, 3, 0, 0), JobshopData::Dec(0, 3, 6, 1, 0)};

@@ -38,9 +38,9 @@ namespace jobshop {
             Seen[D.j][D.iop] = 1;
             JobEnd[D.j][D.iop] = D.end_t;
             int o = Data.Jobs[D.j].Ops[D.iop];
-            if (Data.OMtime[o][D.m] <= 0) return "machine not eligible (job " + to_string(D.j) + ")";
+            if (Data.OMtime()[o][D.m] <= 0) return "machine not eligible (job " + to_string(D.j) + ")";
             if (D.start_t < 0) return "negative start time (job " + to_string(D.j) + ")";
-            if (D.end_t - D.start_t != Data.OMtime[o][D.m]) return "wrong duration (job " + to_string(D.j) + ")";
+            if (D.end_t - D.start_t != Data.OMtime()[o][D.m]) return "wrong duration (job " + to_string(D.j) + ")";
             makespan = std::max(makespan, D.end_t);
         }
         for (auto &D: Decs) {

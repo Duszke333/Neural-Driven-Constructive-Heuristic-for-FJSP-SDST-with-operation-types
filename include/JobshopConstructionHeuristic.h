@@ -292,16 +292,16 @@ namespace jobshop {
             vector<set<int> > OperationsMachinesSet(IOD.numO);
             vector<set<int> > MachinesOperationsSet(IOD.numM);
 
-            assert(IOD.numO == IOD.OMtime.size());
+            assert(IOD.numO == IOD.OMtime().size());
 
             avgOpTime = 0.0f;
             int opTimeNum = 0;
 
             for (int o = 0; o < IOD.numO; o++) {
-                assert(IOD.numM == IOD.OMtime[o].size());
+                assert(IOD.numM == IOD.OMtime()[o].size());
 
                 for (int m = 0; m < IOD.numM; m++) {
-                    int t = IOD.OMtime[o][m];
+                    int t = IOD.OMtime()[o][m];
                     if (t > 0) {
                         avgOpTime += t;
                         opTimeNum += 1;
@@ -356,7 +356,7 @@ namespace jobshop {
             int setup_start = MachineEndTime[m];
             int start = max(MachineEndTime[m] + setup, JobMinTime[j]);
 
-            JobMinTime[j] = MachineEndTime[m] = start + Data.OMtime[o][m];
+            JobMinTime[j] = MachineEndTime[m] = start + Data.OMtime()[o][m];
             LastOpType[m] = o;
 
             // Update global makespan
@@ -387,7 +387,7 @@ namespace jobshop {
             int setup = setupTime(Data, m, o); //< setup before the operation (0 on an empty machine)
             int start = max(MachineEndTime[m] + setup, JobMinTime[j]);
             int wasted = start - MachineEndTime[m] - setup; //< pure idle time, setup is not idle
-            int od = Data.OMtime[o][m]; //< operation duration on machine m
+            int od = Data.OMtime()[o][m]; //< operation duration on machine m
             int met = start + od; //< machine end time, after inserting operation (incl. setup)
 
             int idx = 0;

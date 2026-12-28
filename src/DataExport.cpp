@@ -94,9 +94,9 @@ namespace jobshop {
             for (auto o: DIO.Jobs[j].Ops) {
                 I.Jobs.back().push_back(vector<pair<int, int> >{});
 
-                for (int m = 0; m < DIO.OMtime[o].size(); m++) {
-                    if (DIO.OMtime[o][m] > 0) {
-                        I.Jobs.back().back().push_back(pair<int, int>{DIO.OMtime[o][m], m});
+                for (int m = 0; m < DIO.OMtime()[o].size(); m++) {
+                    if (DIO.OMtime()[o][m] > 0) {
+                        I.Jobs.back().back().push_back(pair<int, int>{DIO.OMtime()[o][m], m});
                     }
                 }
             }
@@ -212,8 +212,8 @@ namespace jobshop {
         for (auto &J: DIO.Jobs) {
             for (auto o: J.Ops) {
                 for (int m = 0; m < DIO.numM; m++) {
-                    if (DIO.OMtime[o][m] > 0) {
-                        ofs << m << " " << DIO.OMtime[o][m] << " ";
+                    if (DIO.OMtime()[o][m] > 0) {
+                        ofs << m << " " << DIO.OMtime()[o][m] << " ";
                     }
                 }
             }
@@ -270,12 +270,12 @@ namespace jobshop {
                 dir + "/" + fjsFileName + (fjsFileName == "" ? "" : "_") + nnutils::to_string(idx++, 6) + ".fjs");
 
             // computing average number of machines used by each operation
-            vector<vector<pair<int, int> > > operationMachines(DIO.OMtime.size());
+            vector<vector<pair<int, int> > > operationMachines(DIO.OMtime().size());
             // list of machines eligible for each operation pair<machine, duration>
 
-            for (int o = 0; o < DIO.OMtime.size(); o++) {
-                for (int m = 0; m < DIO.OMtime[o].size(); m++) {
-                    int dur = DIO.OMtime[o][m];
+            for (int o = 0; o < DIO.OMtime().size(); o++) {
+                for (int m = 0; m < DIO.OMtime()[o].size(); m++) {
+                    int dur = DIO.OMtime()[o][m];
                     if (dur > 0) {
                         operationMachines[o].push_back(make_pair(m + 1, dur));
                     }
@@ -305,13 +305,13 @@ namespace jobshop {
                 ofs << endl;
             }
 
-            if (!DIO.setupTimes.empty() && DIO.setupTimes.size() == DIO.numM) {
+            if (!DIO.setupTimes().empty() && DIO.setupTimes().size() == DIO.numM) {
                 ofs << "SDST\n";
                 for (int m = 0; m < DIO.numM; ++m) {
                     ofs << "Machine " << m << "\n";
                     for (int i = 0; i < DIO.numO; ++i) {
                         for (int j = 0; j < DIO.numO; ++j) {
-                            ofs << DIO.setupTimes[m][i][j] << "\t";
+                            ofs << DIO.setupTimes()[m][i][j] << "\t";
                         }
                         ofs << "\n";
                     }

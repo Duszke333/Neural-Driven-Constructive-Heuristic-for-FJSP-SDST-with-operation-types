@@ -121,7 +121,11 @@ namespace jobshop {
         IOD.numO = OperationTypesMap.size();
         IOD.numJ = IOD.Jobs.size();
 
-        IOD.OMtime.assign(IOD.numO, vector<int>(IOD.numM, 0));
+        auto Factory = make_shared<FactoryData>();
+        Factory->numM = IOD.numM;
+        Factory->numO = IOD.numO;
+
+        Factory->OMtime.assign(IOD.numO, vector<int>(IOD.numM, 0));
 
         for (auto &OT: OperationTypesMap) {
             auto &Alts = OT.first;
@@ -129,12 +133,12 @@ namespace jobshop {
             if (ot >= IOD.numO) INTERNAL("Operation out of range");
             for (auto &alt: Alts) {
                 if (alt.first >= IOD.numM) INTERNAL("Machine out of range");
-                IOD.OMtime[ot][alt.first] = alt.second;
+                Factory->OMtime[ot][alt.first] = alt.second;
             }
         }
         // setupTimes is indexed [Machine][FromOp][ToOp] (see JobshopData.h), so
         // the outer dimension must be numM and the two inner dimensions numO.
-        IOD.setupTimes.assign(IOD.numM, std::vector<std::vector<int> >(IOD.numO, std::vector<int>(IOD.numO, 0)));
+        Factory->setupTimes.assign(IOD.numM, std::vector<std::vector<int> >(IOD.numO, std::vector<int>(IOD.numO, 0)));
 
         if (reading_setups) {
             // The matrices in the file are indexed by the generator's operation type ids, which differ from the
@@ -191,12 +195,13 @@ namespace jobshop {
                     for (size_t j = 0; j < FileToRuntime.size(); ++j) {
                         int ri = FileToRuntime[i], rj = FileToRuntime[j];
                         if (ri < 0 || rj < 0 || j >= FileSetup[m][i].size()) continue;
-                        IOD.setupTimes[m][ri][rj] = FileSetup[m][i][j];
+                        Factory->setupTimes[m][ri][rj] = FileSetup[m][i][j];
                     }
                 }
             }
         }
 
+        IOD.factory = Factory;
         _IOD = IOD;
     }
 

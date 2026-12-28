@@ -1,5 +1,6 @@
 #pragma once
 #include <concepts>
+#include <memory>
 #include  <string>
 #include <vector>
 #include "DataConcept.h"
@@ -9,6 +10,28 @@ namespace jobshop {
     using namespace std;
     using namespace chof;
 
+
+    /**
+     * @brief Factory description shared by every instance generated for (or read from) one factory setup.
+     * Instances only differ in their jobs, so this data is held once and shared read-only between them.
+     */
+    struct FactoryData {
+        int numM = 0; ///< Number of machines
+        int numO = 0; ///< Number of operation types
+
+        /**
+         * @brief Processing times matrix.
+         * Indexed as [OperationType][Machine].
+         * A value of 0 indicates that the operation cannot be processed on the given machine.
+         */
+        vector<vector<int> > OMtime;
+
+        /**
+         * @brief Sequence-Dependent Setup Times (SDST) 3D matrix.
+         * Indexed as [Machine][PreviousOperationType][NextOperationType]. Empty if the factory has no setup times.
+         */
+        vector<vector<vector<int> > > setupTimes;
+    };
 
     /**
      * @brief Structure representing the entire Flexible Job Shop Problem instance.
@@ -106,18 +129,18 @@ namespace jobshop {
 
         vector<JType> Jobs; ///< List of all jobs in the problem.
 
-        /**
-         * @brief Processing times matrix.
-         * Indexed as [OperationType][Machine].
-         * A value of 0 indicates that the operation cannot be processed on the given machine.
-         */
-        vector<vector<int> > OMtime;
+        /// @brief Shared, read-only factory data (processing and setup times). Must be set before use.
+        shared_ptr<const FactoryData> factory;
 
-        /**
-         * @brief Sequence-Dependent Setup Times (SDST) 3D matrix.
-         * Indexed as [Machine][PreviousOperationType][NextOperationType].
-         */
-        vector<vector<vector<int> > > setupTimes;
+        /// @brief Processing times matrix [OperationType][Machine] of the factory (0 = machine not eligible).
+        const vector<vector<int> > &OMtime() const {
+            return factory->OMtime;
+        }
+
+        /// @brief Setup times [Machine][PreviousOperationType][NextOperationType] of the factory (empty = none).
+        const vector<vector<vector<int> > > &setupTimes() const {
+            return factory->setupTimes;
+        }
 
         SolutionType Solution; ///< Current best solution for this instance.
 

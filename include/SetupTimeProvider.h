@@ -9,7 +9,7 @@ namespace jobshop {
      * @brief Source of the setup-time values seen by the simulator and by the neural network.
      */
     enum class SetupMode {
-        Real, ///< Values from JobshopData::setupTimes.
+        Real, ///< Values from JobshopData::setupTimes().
         Zero, ///< Every setup takes 0 (classic FJSP).
         One ///< Every real transition (previous type exists and differs) takes 1.
     };
@@ -48,8 +48,8 @@ namespace jobshop {
                     return prevType == nextType ? 0 : 1;
                 case SetupMode::Real:
                 default:
-                    if (Data.setupTimes.empty()) return 0;
-                    return Data.setupTimes[m][prevType][nextType];
+                    if (Data.setupTimes().empty()) return 0;
+                    return Data.setupTimes()[m][prevType][nextType];
             }
         }
     };
