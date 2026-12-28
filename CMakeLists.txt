@@ -48,6 +48,7 @@ add_executable(nd-ch-fjsp
         include/DataExport.h
         include/DataSetEvaluator.h
         include/Err.h
+        include/FactoryFile.h
         include/FFN.h
         include/Generator.h
         include/JobshopData.h
@@ -71,6 +72,7 @@ add_executable(nd-ch-fjsp
 
         # Sources (in src/)
         src/DataExport.cpp
+        src/FactoryFile.cpp
         src/FFN.cpp
         src/Generator.cpp
         src/JobshopDrawer.cpp
@@ -152,3 +154,6 @@ add_custom_command(TARGET nd-ch-fjsp POST_BUILD
 
 add_executable(validator-test EXCLUDE_FROM_ALL tests/validator_test.cpp include/ScheduleValidator.h)
 target_include_directories(validator-test PRIVATE "${CMAKE_SOURCE_DIR}/include" "${EIGEN3_INCLUDE_DIR}" "/usr/include/eigen3")
+
+add_executable(factory-file-test EXCLUDE_FROM_ALL tests/factory_file_test.cpp src/FactoryFile.cpp include/FactoryFile.h)
+target_include_directories(factory-file-test PRIVATE "${CMAKE_SOURCE_DIR}/include")
