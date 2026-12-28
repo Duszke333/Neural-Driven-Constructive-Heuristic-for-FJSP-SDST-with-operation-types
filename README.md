@@ -159,6 +159,8 @@ Typical workflow with the program looks as follows:
 ```
 To pick a different setup time (SDST) variant, add e.g. `--setup_variant=clustered` (optionally with `--setup_eta`, `--setup_a`, `--setup_b`, `--setup_alpha`). The SDST settings are part of the factory setup, so use the same values for training and test sets.
 
+Every generated directory contains the problems (`*.fjs`, standard Brandimarte format with jobs only), `parameters.txt`, and a `factory.txt` file. `factory.txt` holds the factory data shared by all problems in the directory: the operation types with their eligible machines and processing times, and the setup time matrices. Training and testing read it once and share it between all problems, so keep it next to the `.fjs` files. When copying a single problem elsewhere (e.g. to test one instance), copy `factory.txt` with it. Without `factory.txt`, setup times are treated as zero.
+
 2. Train new network on generated problems. Save the network in the 'trained-network' directory.
 ```
 ./nd-ch-fjsp --train --files_dir=training-problems --output_dir=trained-network --val_set_size=10000 --max_evals=500000
@@ -176,4 +178,4 @@ Training saves `trained-network/checkpoint.dat` every `--checkpoint_every` itera
 ```
 
 Every schedule produced by `--test` is automatically validated (`include/ScheduleValidator.h`): each operation scheduled once on an eligible machine with the correct duration, job precedence, no machine overlap, setup times of the chosen `--setup_mode`, and objective equal to the makespan. Violations are logged as warnings and the number of valid schedules is printed at the end.
-The validator can be self-tested with `cd build && ninja validator-test && ./validator-test`.
+The validator can be self-tested with `cd build && ninja validator-test && ./validator-test`, and the `factory.txt` reader/writer with `cd build && ninja factory-file-test && ./factory-file-test`.
